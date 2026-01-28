@@ -1,0 +1,41 @@
+---
+import DashboardLayout from "../../../layouts/DashboardLayout.astro";
+
+if (Astro.request.method === "POST") {
+  const data = await Astro.request.formData();
+
+  const body = {
+    CATEGORY_ID: Number(data.get("CATEGORY_ID")),
+    CATEGORY: data.get("CATEGORY"),
+  };
+
+  await fetch("http://localhost:3000/categories", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  return Astro.redirect("/admin/categories");
+}
+---
+
+<DashboardLayout>
+  <div class="flex justify-between items-center">
+    <h2>Create a new category</h2>
+    <a href="/admin/categories">Batal</a>
+  </div>
+
+  <form method="POST" class="space-y-3">
+    <div>
+      <label>ID Category</label>
+      <input type="number" name="CATEGORY_ID" required />
+    </div>
+
+    <div>
+      <label>Category Name</label>
+      <input type="text" name="CATEGORY" required />
+    </div>
+
+    <button type="submit">Simpan</button>
+  </form>
+</DashboardLayout>

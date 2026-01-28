@@ -1,0 +1,148 @@
+---
+import DashboardLayout from "../../layouts/DashboardLayout.astro";
+
+const BASE_API = "http://localhost:3000";
+
+async function safeFetchArray(url: string): Promise<any[]> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+
+    const text = await res.text();
+    if (!text.trim().startsWith("{") && !text.trim().startsWith("[")) return [];
+
+    const json = JSON.parse(text);
+    if (Array.isArray(json)) return json;
+    if (Array.isArray(json.data)) return json.data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/* FETCH DATA */
+const products = await safeFetchArray(`${BASE_API}/products`);
+const categories = await safeFetchArray(`${BASE_API}/categories`);
+const customers = await safeFetchArray(`${BASE_API}/customers`);
+const orders = await safeFetchArray(`${BASE_API}/orders`);
+
+/* STAT */
+const totalProducts = products.length;
+const totalCategories = categories.length;
+const totalCustomers = customers.length;
+const totalOrders = orders.length;
+
+/* PRODUK TERLARIS (AMBIL 4 TERATAS) */
+const bestProducts = products.slice(0, 4);
+---
+
+<DashboardLayout>
+
+  <!-- HEADER -->
+  <section class="mb-10">
+    <h1 class="text-3xl font-bold text-[#1F2A44]">Dashboard</h1>
+    <p class="text-sm text-gray-400 mt-1">
+      Ringkasan data dan performa toko
+    </p>
+  </section>
+
+  <!-- STAT CARDS (SOFT VERSION) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+
+  <div class="bg-white rounded-2xl p-6 border border-blue-100 shadow-sm hover:shadow-md transition">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+      
+      </div>
+      <div>
+        <p class="text-sm text-gray-400">Products</p>
+        <h2 class="text-2xl font-bold text-gray-700">{totalProducts}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 border border-purple-100 shadow-sm hover:shadow-md transition">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-bold">
+        
+      </div>
+      <div>
+        <p class="text-sm text-gray-400">Categories</p>
+        <h2 class="text-2xl font-bold text-gray-700">{totalCategories}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 border border-green-100 shadow-sm hover:shadow-md transition">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center font-bold">
+        
+      </div>
+      <div>
+        <p class="text-sm text-gray-400">Customers</p>
+        <h2 class="text-2xl font-bold text-gray-700">{totalCustomers}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 border border-pink-100 shadow-sm hover:shadow-md transition">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center font-bold">
+        
+      </div>
+      <div>
+        <p class="text-sm text-gray-400">Orders</p>
+        <h2 class="text-2xl font-bold text-gray-700">{totalOrders}</h2>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- PRODUK TERLARIS -->
+<section class="mb-20">
+
+  <!-- HEADER -->
+  <div class="mb-10 px-4">
+    <h2 class="text-2xl font-bold text-[#1F2A44]">
+      Produk Terlaris
+    </h2>
+    <p class="text-sm text-gray-400 mt-1">
+      Produk dengan performa penjualan terbaik
+    </p>
+  </div>
+
+  <!-- CARD GRID -->
+  <div class="px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    {bestProducts.length === 0 ? (
+      <p class="text-gray-400">Belum ada produk</p>
+    ) : (
+      bestProducts.map((p: any) => (
+        <div class="bg-white rounded-2xl border border-blue-100 shadow-sm hover:shadow-md transition">
+          <div class="h-40 bg-[#EDF4FF] rounded-t-2xl flex items-center justify-center">
+            {p.image ? (
+              <img
+                src={`${BASE_API}${p.image}`}
+                alt={p.PRODUCT_NAME ?? p.name}
+                class="h-full object-contain p-4"
+              />
+            ) : (
+              <span class="text-gray-400 text-sm">No Image</span>
+            )}
+          </div>
+
+          <div class="p-4">
+            <h3 class="font-semibold text-sm text-[#1F2A44] line-clamp-2">
+              {p.PRODUCT_NAME ?? p.name}
+            </h3>
+            <p class="text-blue-600 font-bold text-sm mt-1">
+              Rp {(p.PRICE ?? p.price)?.toLocaleString("id-ID")}
+            </p>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+</section>
+
+</DashboardLayout>

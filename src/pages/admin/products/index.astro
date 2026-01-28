@@ -1,0 +1,270 @@
+---
+import DashboardLayout from "../../../layouts/DashboardLayout.astro";
+
+/* SAFE FETCH */
+async function safeFetchArray(url: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (Array.isArray(json)) return json;
+    if (Array.isArray(json.data)) return json.data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/* FETCH DATA */
+const products = await safeFetchArray("http://localhost:3000/products");
+const categories = await safeFetchArray("http://localhost:3000/categories");
+
+/* CREATE / UPDATE */
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const id = form.get("id");
+
+  const body = {
+    name: form.get("name"),
+    price: Number(form.get("price")),
+    stock: Number(form.get("stock")),
+    category_id: Number(form.get("category_id")),
+    image: form.get("image"),
+    created_by: "admin",
+    updated_by: "admin",
+  };
+
+  if (id) {
+    await fetch(`http://localhost:3000/products/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } else {
+    await fetch("http://localhost:3000/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  return Astro.redirect("/admin/products");
+}
+
+/* DELETE */
+const url = new URL(Astro.request.url);
+const deleteId = url.searchParams.get("delete");
+if (deleteId) {
+  await fetch(`http://localhost:3000/products/${deleteId}`, {
+    method: "DELETE",
+  });
+  return Astro.redirect("/admin/products");
+}
+---
+
+<DashboardLayout>
+  <!-- HEADER -->
+  <section class="mb-8 flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-bold text-[#1F2A44]">Products</h1>
+      <p class="text-sm text-gray-500">Daftar seluruh produk</p>
+    </div>
+
+    <button id="openModal" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700">
+      + Add Product
+    </button>
+  </section>
+
+  <!-- TABLE -->
+  <section class="bg-white rounded-xl border shadow-sm overflow-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-100">
+        <tr class="border-b">
+          <th class="px-4 py-3 text-left">No</th>
+          <th class="px-4 py-3 text-left">Nama</th>
+          <th class="px-4 py-3 text-left">Kategori</th>
+          <th class="px-4 py-3 text-left">Harga</th>
+          <th class="px-4 py-3 text-left">Stok</th>
+          <th class="px-4 py-3 text-left">Gambar</th>
+          <th class="px-4 py-3 text-center">Aksi</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {products.length === 0 ? (
+          <tr>
+            <td colspan="7" class="text-center py-10 text-gray-400">
+              Belum ada produk
+            </td>
+          </tr>
+        ) : (
+          products.map((p: any, i: number) => (
+            <tr class="border-t hover:bg-gray-50">
+              <td class="px-4 py-3">{i + 1}</td>
+              <td class="px-4 py-3">{p.name}</td>
+              <td class="px-4 py-3">{p.category_name ?? "-"}</td>
+              <td class="px-4 py-3 text-blue-600">
+                Rp {p.price?.toLocaleString("id-ID")}
+              </td>
+              <td class="px-4 py-3">{p.stock}</td>
+              <td class="px-4 py-3 truncate max-w-xs" title={p.image}>
+                {p.image ?? "-"}
+              </td>
+              <td class="px-4 py-3 text-center">
+                <button
+                  type="button"
+                  class="text-blue-500 mr-3 editBtn"
+                  data-id={p.id}
+                  data-name={p.name}
+                  data-price={p.price}
+                  data-stock={p.stock}
+                  data-category={p.category_id}
+                  data-image={p.image}
+                >
+                  Edit
+                </button>
+
+                <a
+                  href={`?delete=${p.id}`}
+                  class="text-red-500"
+                  onclick="return confirm('Yakin mau hapus produk ini?')"
+                >
+                  Hapus
+                </a>
+              </td>
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="fixed inset-0 hidden bg-black/40 items-center justify-center z-50">
+    <div class="bg-white w-full max-w-md rounded-xl p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modalTitle" class="font-bold text-lg">Tambah Produk</h2>
+        <button id="closeModal">&times;</button>
+      </div>
+
+      <form method="POST" class="space-y-3">
+        <input type="hidden" name="id" id="productId" />
+
+        <input
+          id="productName"
+          name="name"
+          required
+          class="w-full border px-3 py-2 rounded"
+          placeholder="Nama Produk"
+        />
+
+        <select
+          id="productCategory"
+          name="category_id"
+          required
+          class="w-full border px-3 py-2 rounded"
+        >
+          <option value="">Pilih Kategori</option>
+          {categories.map((c: any) => (
+            <option value={c.id}>{c.name}</option>
+          ))}
+        </select>
+
+        <input
+          id="productPrice"
+          name="price"
+          type="number"
+          required
+          class="w-full border px-3 py-2 rounded"
+          placeholder="Harga"
+        />
+
+        <input
+          id="productStock"
+          name="stock"
+          type="number"
+          required
+          class="w-full border px-3 py-2 rounded"
+          placeholder="Stok"
+        />
+
+        <input
+          id="productImage"
+          name="image"
+          required
+          class="w-full border px-3 py-2 rounded"
+          placeholder="URL Gambar"
+        />
+
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancelModal" class="border px-4 py-2 rounded">
+            Batal
+          </button>
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const modal = document.getElementById("modal") as HTMLDivElement;
+    const modalTitle = document.getElementById("modalTitle") as HTMLHeadingElement;
+
+    const productId = document.getElementById("productId") as HTMLInputElement;
+    const productName = document.getElementById("productName") as HTMLInputElement;
+    const productCategory = document.getElementById("productCategory") as HTMLSelectElement;
+    const productPrice = document.getElementById("productPrice") as HTMLInputElement;
+    const productStock = document.getElementById("productStock") as HTMLInputElement;
+    const productImage = document.getElementById("productImage") as HTMLInputElement;
+
+    const openBtn = document.getElementById("openModal") as HTMLButtonElement;
+    const closeBtn = document.getElementById("closeModal") as HTMLButtonElement;
+    const cancelBtn = document.getElementById("cancelModal") as HTMLButtonElement;
+
+    const hideModal = () => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+
+      modalTitle.textContent = "Tambah Produk";
+
+      productId.value = "";
+      productName.value = "";
+      productCategory.value = "";
+      productPrice.value = "";
+      productStock.value = "";
+      productImage.value = "";
+    };
+
+    openBtn.onclick = () => {
+      hideModal();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    closeBtn.onclick = hideModal;
+    cancelBtn.onclick = hideModal;
+
+    document
+      .querySelectorAll<HTMLButtonElement>(".editBtn")
+      .forEach((btn) => {
+        btn.onclick = () => {
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+
+          modalTitle.textContent = "Edit Produk";
+
+          productId.value = btn.dataset.id ?? "";
+          productName.value = btn.dataset.name ?? "";
+          productCategory.value = btn.dataset.category ?? "";
+          productPrice.value = btn.dataset.price ?? "";
+          productStock.value = btn.dataset.stock ?? "";
+          productImage.value = btn.dataset.image ?? "";
+        };
+      });
+  });
+</script>
+</DashboardLayout>

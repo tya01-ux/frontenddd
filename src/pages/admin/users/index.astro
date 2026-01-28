@@ -1,0 +1,239 @@
+---
+import DashboardLayout from "../../../layouts/DashboardLayout.astro";
+
+/* SAFE FETCH */
+async function safeFetchArray(url: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (Array.isArray(json)) return json;
+    if (Array.isArray(json.data)) return json.data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/* FETCH CUSTOMER */
+const customers = await safeFetchArray("http://localhost:3000/customers");
+
+/* CREATE / UPDATE */
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const id = form.get("id");
+
+  const body = {
+    CUST_NAME: form.get("name"),
+    ADDRESS: form.get("phone"),
+    EMAIL: form.get("email"),
+    GENDER_ID: 1,
+  };
+
+  if (id) {
+    await fetch(`http://localhost:3000/customers/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } else {
+    await fetch("http://localhost:3000/customers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  return Astro.redirect("/admin/customers");
+}
+
+/* DELETE */
+const url = new URL(Astro.request.url);
+const deleteId = url.searchParams.get("delete");
+if (deleteId) {
+  await fetch(`http://localhost:3000/customers/${deleteId}`, {
+    method: "DELETE",
+  });
+  return Astro.redirect("/admin/customers");
+}
+---
+
+<DashboardLayout>
+  <!-- HEADER -->
+  <section class="mb-8 flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-bold text-[#1F2A44]">Customers</h1>
+      <p class="text-sm text-gray-500">Daftar customer</p>
+    </div>
+
+    <button
+      id="openModal"
+      class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+    >
+      + Add Customer
+    </button>
+  </section>
+
+  <!-- TABLE -->
+  <section class="bg-white rounded-xl border shadow-sm overflow-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-100">
+        <tr>
+          <th class="px-4 py-3 text-left">No</th>
+          <th class="px-4 py-3 text-left">Nama</th>
+          <th class="px-4 py-3 text-left">Email</th>
+          <th class="px-4 py-3 text-left">Alamat</th>
+          <th class="px-4 py-3 text-center">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {customers.length === 0 ? (
+          <tr>
+            <td colspan="5" class="text-center py-10 text-gray-400">
+              Belum ada customer
+            </td>
+          </tr>
+        ) : (
+          customers.map((c: any, i: number) => (
+            <tr class="border-t hover:bg-gray-50">
+              <td class="px-4 py-3">{i + 1}</td>
+              <td class="px-4 py-3">{c.CUST_NAME}</td>
+              <td class="px-4 py-3">{c.EMAIL}</td>
+              <td class="px-4 py-3">{c.ADDRESS}</td>
+              <td class="px-4 py-3 text-center">
+                <button
+                  class="editBtn text-blue-500 mr-3"
+                  data-id={c.CUST_ID}
+                  data-name={c.CUST_NAME}
+                  data-email={c.EMAIL}
+                  data-phone={c.ADDRESS}
+                >
+                  Edit
+                </button>
+                <a
+                  href={`?delete=${c.CUST_ID}`}
+                  class="text-red-500"
+                  onclick="return confirm('Yakin mau hapus customer ini?')"
+                >
+                  Hapus
+                </a>
+              </td>
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- MODAL -->
+  <div
+    id="modal"
+    class="fixed inset-0 hidden bg-black/40 items-center justify-center z-50"
+  >
+    <div class="bg-white w-full max-w-md rounded-xl p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modalTitle" class="font-bold text-lg">
+          Tambah Customer
+        </h2>
+        <button id="closeModal">&times;</button>
+      </div>
+
+      <form method="POST" class="space-y-3">
+        <input type="hidden" name="id" id="customerId" />
+
+        <input
+          id="customerName"
+          name="name"
+          placeholder="Nama Customer"
+          required
+          class="w-full border px-3 py-2 rounded"
+        />
+
+        <input
+          id="customerEmail"
+          name="email"
+          placeholder="Email"
+          required
+          class="w-full border px-3 py-2 rounded"
+        />
+
+        <input
+          id="customerPhone"
+          name="phone"
+          placeholder="Alamat"
+          required
+          class="w-full border px-3 py-2 rounded"
+        />
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="cancelModal"
+            class="border px-4 py-2 rounded"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="bg-blue-600 text-white px-4 py-2 rounded"
+          >
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const modal = document.getElementById("modal") as HTMLDivElement;
+      const modalTitle = document.getElementById("modalTitle") as HTMLHeadingElement;
+
+      const openBtn = document.getElementById("openModal") as HTMLButtonElement;
+      const closeBtn = document.getElementById("closeModal") as HTMLButtonElement;
+      const cancelBtn = document.getElementById("cancelModal") as HTMLButtonElement;
+
+      const customerId = document.getElementById("customerId") as HTMLInputElement;
+      const customerName = document.getElementById("customerName") as HTMLInputElement;
+      const customerEmail = document.getElementById("customerEmail") as HTMLInputElement;
+      const customerPhone = document.getElementById("customerPhone") as HTMLInputElement;
+
+      const hideModal = () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+
+        modalTitle.textContent = "Tambah Customer";
+        customerId.value = "";
+        customerName.value = "";
+        customerEmail.value = "";
+        customerPhone.value = "";
+      };
+
+      openBtn.onclick = () => {
+        hideModal();
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      closeBtn.onclick = hideModal;
+      cancelBtn.onclick = hideModal;
+
+      document
+        .querySelectorAll<HTMLButtonElement>(".editBtn")
+        .forEach((btn) => {
+          btn.onclick = () => {
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+
+            modalTitle.textContent = "Edit Customer";
+
+            customerId.value = btn.dataset.id ?? "";
+            customerName.value = btn.dataset.name ?? "";
+            customerEmail.value = btn.dataset.email ?? "";
+            customerPhone.value = btn.dataset.phone ?? "";
+          };
+        });
+    });
+  </script>
+</DashboardLayout>

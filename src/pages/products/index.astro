@@ -1,0 +1,64 @@
+---
+import FrontendLayout from "../../layouts/FrontendLayout.astro";
+
+type Product = { id: number; name: string; price: number; image: string; };
+const res = await fetch("http://localhost:3000/products");
+const products: Product[] = await res.json();
+---
+
+<FrontendLayout>
+<section
+  class="relative bg-cover bg-no-repeat"
+  style="
+    background-image: url('https://i.pinimg.com/736x/48/57/ba/4857ba3d9984767738d49b2f0b155c73.jpg');
+    background-position: right center;
+    min-height: 70vh;
+  "
+>
+  <!-- overlay putih transparan -->
+  <div class="absolute inset-0 bg-white/40"></div>
+
+  <div class="relative container mx-auto px-6 py-28 grid md:grid-cols-2 items-center">
+    <div>
+      <h1 class="text-4xl md:text-5xl font-bold text-[#1F2A44] leading-tight">
+        Rajin Cuci,<br />Tetap Sehat!
+      </h1>
+
+      <p class="mt-4 text-[#1F2A44]/80 text-lg">
+        Produk sabun & laundry terbaik untuk kebersihan dan kesehatan keluarga.
+      </p>
+    </div>
+  </div>
+</section>
+
+  <!-- list produkkk -->
+
+<section class="bg-[#F4F8FC]">
+  <div class="container mx-auto px-6 py-16">
+
+    <h1 class="text-3xl font-bold text-[#1F2A44] mb-10">Products</h1>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+      {products.map((prod) => (
+        <a href={`/products/${prod.id}`} class="group">
+
+          <div class="h-full p-5 bg-white border border-[#E3EEFF] rounded-2xl shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+
+            <div class="bg-white border border-[#E3EEFF] rounded-2xl p-6 flex items-center justify-center shadow-sm mb-4">
+              <div class="w-full h-48 bg-[#EDF4FF] rounded-xl overflow-hidden">
+                <img src={`http://localhost:3000${prod.image}`} alt={prod.name} class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"/>
+              </div>
+            </div>
+
+            <h3 class="text-[#1F2A44] font-semibold text-lg mb-2 line-clamp-2">{prod.name}</h3>
+
+            <p class="text-[#4A90E2] font-bold"> Rp {Number(prod.price).toLocaleString("id-ID")}</p>
+
+          </div>
+        </a>
+      ))}
+    </div>
+
+  </div>
+</section>
+</FrontendLayout>

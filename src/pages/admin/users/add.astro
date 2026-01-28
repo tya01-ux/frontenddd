@@ -1,0 +1,43 @@
+---
+import { object } from "astro:schema";
+import DashboardLayout from "../../../layouts/DashboardLayout.astro";
+
+//ketika form di submit
+if(Astro.request.method === "POST"){
+    const data = await Astro.request.formData();
+    const body  = Object.fromEntries(data);
+
+    await fetch(`http://localhost:3000/users`,{
+        method:"POST",
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+    })
+
+    return Astro.redirect("/customers")
+}
+---
+
+<DashboardLayout>
+    <div class="flex justify-between items-center">
+        <h2>Create a new customers</h2>
+        <a href="/admin/customers">Batal</a>
+    </div>
+
+    <form method="POST">
+        <div>
+            <label for="">Name</label>"
+            <input type="text" name="name" placeholder="Name">
+        </div>
+        <div>
+            <label for="">Email</label>"
+            <input type="email" name="email" placeholder="Email">
+        </div>
+        <div>
+            <label for="">Password</label>"
+            <input type="password" name="password" placeholder="Password">
+        </div>
+        <div>
+            <button>simpan</button>
+        </div>
+    </form>
+</DashboardLayout>

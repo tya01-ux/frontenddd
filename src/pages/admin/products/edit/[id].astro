@@ -1,0 +1,70 @@
+---
+import DashboardLayout from "../../../layouts/DashboardLayout.astro";
+
+async function safeFetchArray(url: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (Array.isArray(json)) return json;
+    if (Array.isArray(json.data)) return json.data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+const { id } = Astro.params;
+
+const productArray = await safeFetchArray(`http://localhost:3000/products/${id}`);
+const product = productArray || {};
+
+const categories = await safeFetchArray("http://localhost:3000/categories");
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const body = {
+    name: form.get("name"),
+    price: Number(form.get("price")),
+    stock: Number(form.get("stock")),
+    category_id: Number(form.get("category_id")),
+    image: form.get("image"),
+    description: form.get("description"),
+  };
+
+  await fetch(`http://localhost:3000/products/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  return Astro.redirect("/admin/products");
+}
+---
+
+<DashboardLayout>
+  <section class="mb-8">
+    <h1 class="text-3xl font-bold">Edit Produk</h1>
+    <p class="text-sm text-gray-500">Ubah data produk sesuai kebutuhan</p>
+  </section>
+
+  <section class="bg-white rounded-xl border p-6 shadow-sm max-w-md">
+    <form method="POST" class="space-y-4">
+      <input type="text" name="name" placeholder="Nama Produk" value={product.name} required class="w-full border px-3 py-2 rounded" />
+      <select name="category_id" required class="w-full border px-3 py-2 rounded">
+        {categories.map((cat: any) => (
+          <option value={cat.id} selected={cat.id === product.category_id}>{cat.name}</option>
+        ))}
+      </select>
+      <input type="number" name="price" placeholder="Harga" value={product.price} required class="w-full border px-3 py-2 rounded" />
+      <input type="number" name="stock" placeholder="Stok" value={product.stock} required class="w-full border px-3 py-2 rounded" />
+      <input type="text" name="image" placeholder="URL Foto Produk" value={product.image} required class="w-full border px-3 py-2 rounded" />
+      <textarea name="description" placeholder="Deskripsi Produk" class="w-full border px-3 py-2 rounded">{product.description}</textarea>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <a href="/admin/products" class="border px-4 py-2 rounded">Batal</a>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Simpan</button>
+      </div>
+    </form>
+  </section>
+</DashboardLayout>

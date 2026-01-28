@@ -1,0 +1,54 @@
+---
+import FrontendLayout from "../../layouts/FrontendLayout.astro";
+
+const { id } = Astro.params;
+
+const catResp = await fetch(`http://localhost:3000/categories/${id}`);
+const category = await catResp.json();
+
+const prodResp = await fetch(`http://localhost:3000/products/category/${id}`);
+const products = await prodResp.json();
+---
+
+<FrontendLayout>
+<section class="bg-[#F4F8FC]">
+  <div class="container mx-auto px-6 py-14">
+
+    <h1 class="text-4xl font-bold text-[#1F2A44] mb-2">
+      {category?.name}
+    </h1>
+
+    <p class="text-gray-500 mb-10">
+      Menampilkan produk berdasarkan kategori {category?.name}
+    </p>
+
+    {products.length === 0 && (
+      <p class="text-gray-500">Belum ada produk pada kategori ini.</p>
+    )}
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+  {products.map((prod: any) => (
+    <a href={`/products/${prod.id}`} class="group">
+      <div class="h-full p-4 bg-white border border-[#E3EEFF] rounded-2xl shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+
+        <div class="bg-white border border-[#E3EEFF] rounded-2xl p-4 flex items-center justify-center shadow-sm">
+          <div class="w-full h-44 bg-[#EDF4FF] rounded-xl overflow-hidden">
+            <img src={`http://localhost:3000${prod.image}`} alt={prod.name} class="w-full h-full object-contain"/>
+          </div>
+        </div>
+
+        <h3 class="font-semibold text-[#1F2A44] mb-2 line-clamp-2">
+          {prod.name}
+        </h3>
+
+        <p class="text-[#4A90E2] font-bold text-sm">
+          Rp {Number(prod.price).toLocaleString("id-ID")}
+        </p>
+
+      </div>
+    </a>
+  ))}
+</div>
+
+  </div>
+</section>
+</FrontendLayout>

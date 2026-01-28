@@ -1,0 +1,21 @@
+---
+import DashboardLayout from "../../../../layouts/DashboardLayout.astro";
+const { id } = Astro.params;
+
+if (Astro.request.method === "POST") {
+  await fetch(`http://localhost:3000/products/${id}`, {
+    method: "DELETE",
+  });
+
+  return Astro.redirect("/admin/products");
+}
+---
+<DashboardLayout>
+  <h2 class="text-xl font-bold mb-4">Delete Product</h2>
+  <form method="POST">
+    <p class="mb-4">Yakin ingin menghapus produk ini?</p>
+    <button class="bg-red-500 text-white px-4 py-2 rounded">
+      Yes, Delete
+    </button>
+  </form>
+</DashboardLayout>

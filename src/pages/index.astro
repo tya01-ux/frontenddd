@@ -1,0 +1,94 @@
+---
+import FrontendLayout from "../layouts/FrontendLayout.astro";
+
+
+const resp = await fetch("http://localhost:3000/categories");
+const catResult = await resp.json();
+const categories = catResult.data ?? [];
+
+const respProduct = await fetch("http://localhost:3000/products");
+const prodJson = await respProduct.json();
+const products = Array.isArray(prodJson) ? prodJson : [];
+---
+
+<FrontendLayout>
+
+  <!--  Hero atau slide -->
+ <section 
+  class="relative bg-linear-to-r from-[#4A90E2] to-[#7FB3FF] bg-cover bg-center"
+  style="background-image: url('https://i.pinimg.com/736x/78/1a/86/781a86577cc15e55bd9e50fe7e5bce02.jpg'); min-height: 70vh;">
+
+  <div class="absolute inset-0 bg-[#4A90E2]/70"></div>
+
+  <div class="relative container mx-auto px-6 py-28 grid md:grid-cols-2 gap-10 items-center">
+    
+    <div>
+      <h1 class="text-4xl md:text-5xl font-bold text-white leading-tight">
+        Rajin Cuci,<br />Tetap Sehat!
+      </h1>
+      <p class="mt-4 text-white/90 text-lg">
+        Produk sabun & laundry terbaik untuk kebersihan dan kesehatan keluarga.
+      </p>
+      <a  href="#products" class="inline-block mt-6 bg-white text-[#4A90E2] px-6 py-3 rounded-lg font-semibold shadow hover:bg-[#EAF3FF] transition">
+        Lihat Produk
+      </a>
+    </div>
+
+  </div>
+</section>
+
+  <!-- Category -->
+<section class="container mx-auto px-6 py-16">
+  <h3 class="text-3xl font-bold text-[#1F2A44] mb-10">
+    Categories
+  </h3>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
+    {categories.map((cat: any) => (
+      <a href={`/category/${cat.CATEGORY_ID}`} class="group">
+        <div
+          class="h-24 flex items-center justify-center rounded-xl 
+                 border border-[#EAF3FF] bg-white text-[#1F2A44] font-semibold shadow-sm
+                 transition-all duration-300
+                 group-hover:bg-[#4A90E2]
+                 group-hover:text-white
+                 group-hover:-translate-y-1"
+        >
+          <h3 class="text-sm text-center px-2">
+            {cat.CATEGORY}
+          </h3>
+        </div>
+      </a>
+    ))}
+  </div>
+</section>
+  <!-- Produk -->
+  <section id="products" class="bg-[#F4F8FC]">
+    <div class="container mx-auto px-6 py-16">
+      <h3 class="text-3xl font-bold text-[#1F2A44] mb-10">
+        Products
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {products.map((prod:any) => (
+          <a href={`/products/${prod.id}`} class="group">
+            <div
+              class="h-full p-5 bg-white border border-[#EAF3FF] rounded-xl shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+                      
+              <div class="h-44 bg-[#EDF4FF] rounded-xl mb-4 overflow-hidden">
+                {prod.image ? (<img src={`http://localhost:3000${prod.image}`} alt={prod.name} class="w-full h-full object-contain" />) : (<span class="text-gray-400 flex items-center justify-center h-full">No Image</span>)}
+                </div>
+
+              <h3 class="text-base font-semibold text-[#1F2A44] mb-2 line-clamp-2">{prod.name}</h3>
+
+              <p class="text-[#4A90E2] font-bold text-sm">
+                Rp {Number(prod.price).toLocaleString("id-ID")}
+              </p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+</FrontendLayout>
